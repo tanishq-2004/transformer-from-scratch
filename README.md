@@ -336,7 +336,8 @@ from Hugging Face at training time.
 | Train (full) | 2,119,719 |
 | Validation (full) | 21,990 |
 | Train (this run) | 200,000 (seed-42 shuffle, then capped) |
-| Validation (this run) | 2,000 |
+| Validation (this run) | 2,000 (deduped: 50 dropped, 50 replaced) |
+| Test (this run) | 2,000 (deduped: 54 dropped, 54 replaced) |
 | Ablations | 50,000 train stories each |
 
 The full run encoded 44,213,166 training tokens. Stories are short (typically
@@ -496,6 +497,9 @@ moved the perplexity by only 0.01–0.02. `verify_test_split.py` rebuilds both
 sets with the evaluator's own code and checks them — 2,000 stories each,
 disjoint from each other, zero overlap with the 200,000-story train subset,
 all from the validation split, no internal duplicates (9 checks, all pass).
+Re-verified 29 Nov 2026 (`logs/verify_test_split.log`): exact-duplicate
+overlap is zero across all three splits — train↔validation 0, train↔test 0,
+validation↔test 0 — and neither eval set contains an internal duplicate.
 The train-story hashes come from `build_train_hashes.py` (local-only,
 `data/` is gitignored).
 

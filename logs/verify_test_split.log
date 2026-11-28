@@ -1,0 +1,18 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+building deduped validation and test sets (same code as the evaluator)...
+dedupe: dropped 50 stories also in the train subset, replaced with 50 fresh validation stories; 2000 held-out stories
+dedupe: dropped 54 stories also in the train subset, replaced with 54 fresh validation stories; 2000 held-out stories
+validation: dropped 50, replaced 50
+test: dropped 54, replaced 54
+loading train subset (200,000 stories, seed-42 shuffle)...
+loading full validation split (21,990 stories)...
+[PASS] validation set has exactly 2,000 stories (got 2000)
+[PASS] test set has exactly 2,000 stories (got 2000)
+[PASS] validation and test sets are disjoint (overlap 0)
+[PASS] no validation story appears in the train subset (overlap 0)
+[PASS] no test story appears in the train subset (overlap 0)
+[PASS] every validation story comes from the validation split (0 outside validation)
+[PASS] every test story comes from the validation split (0 outside validation)
+[PASS] no duplicates within the validation set (2000 stories, 2000 unique)
+[PASS] no duplicates within the test set (2000 stories, 2000 unique)
+ALL CHECKS PASSED
