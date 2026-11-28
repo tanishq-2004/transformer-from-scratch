@@ -511,31 +511,33 @@ reported — nothing is estimated.
 
 | Config | Params | Train loss | Val loss | Val perplexity | Training time |
 |---|---|---|---|---|---|
-| Baseline: 6L, 6H, learned, ctx 256 | 13,792,128 | 2.0967 | 2.1619 | **8.69** | 2,381 s |
+| Baseline: 6L, 6H, learned, ctx 256 | 13,792,128 | 2.0967 | 2.1619 | 8.69 | 2,381 s |
 | 1 head | 13,792,128 | 2.1257 | 2.1868 | 8.91 | 2,162 s |
 | Sinusoidal positions | 13,693,824 | 3.0971 | 3.1244 | 22.75 | 2,360 s |
 | 2 layers | 6,711,168 | 2.3038 | 2.3753 | 10.75 | 1,130 s |
 | 4 layers | 10,251,648 | 2.1698 | 2.2258 | 9.26 | 1,750 s |
 | Context 128 | 13,742,976 | 2.3064 | 2.3643 | 10.64 | 1,100 s |
-| Context 512 | 13,890,432 | — | — | — | — |
+| Context 512 | 13,890,432 | 1.9351 | 2.0200 | **7.54** | 5,009 s |
 
-**What the table says.** The 6-layer baseline is still the best (8.69). Depth
-helps monotonically: 2 layers 10.75, 4 layers 9.26, 6 layers 8.69. One head
-(8.91) is close to six heads (8.69) on this small subset, so multi-head
-attention buys little here. Short context hurts: 128 tokens truncates stories
-and costs a full point of perplexity (10.64). Sinusoidal positions are by far
-the worst (22.75) — the learned table fits TinyStories much better than the
-fixed formula.
+**What the table says.** Context 512 is the best (7.54) — longer context
+beats the 6-layer baseline (8.69). Depth helps monotonically: 2 layers
+10.75, 4 layers 9.26, 6 layers 8.69. One head (8.91) is close to six heads
+(8.69) on this small subset, so multi-head attention buys little here.
+Short context hurts: 128 tokens truncates stories and costs a full point of
+perplexity (10.64). Sinusoidal positions are by far the worst (22.75) — the
+learned table fits TinyStories much better than the fixed formula.
 
-**Context 512 did not finish.** Its last verified state was step 2,460/3,000
-with a step-2,000 validation perplexity of 8.41 (a mid-run value, not a
-final). Its final number is unknown.
+**Context 512 finished 02:23 IST 29 Nov 2026** (Colab T4, re-run after the
+first Kaggle attempt was lost when that session ended). Step 2,999/3,000:
+train loss 1.9351, val loss 2.0200, val perplexity **7.54**, elapsed 5,009 s
+(~83.5 min). Generation test: 2 samples, both coherent TinyStories-style.
+It is the best of the seven configurations.
 
-**A note on provenance.** The baseline and 1-head runs finished on Colab and
-their logs, checkpoints and generation samples are backed up on Google Drive.
-The other five runs finished on Kaggle — but the Kaggle session ended before
-their files were downloaded, so the underlying log CSVs, checkpoints and
-generation samples for those five are lost. The numbers in the table above
+**A note on provenance.** The baseline, 1-head and context-512 runs finished
+on Colab and their logs, checkpoints and generation samples are backed up on
+Google Drive. The other four runs finished on Kaggle — but the Kaggle session
+ended before their files were downloaded, so the underlying log CSVs,
+checkpoints and generation samples for those four are lost. The numbers in the table above
 were read from the logs live, while the runs were still verifiable, and the
 elapsed times come from the same logs. The generation samples for the Kaggle
 configs are lost with the session, except for one ctx128 fragment preserved
@@ -552,8 +554,10 @@ The seven experiments, in detail:
 3. **Different Transformer depths** — `n_layer=2` vs `4` vs `6`. Result:
    10.75 vs 9.26 vs 8.69. Deeper is better, with diminishing returns.
 4. **Different context lengths** — `block_size=128` vs `256` vs `512`.
-   Result: 10.64 at 128 vs 8.69 at 256; 512 unfinished. TinyStories are
-   short, so 128 truncates stories and loses information.
+   Result: 10.64 at 128 vs 8.69 at 256 vs **7.54 at 512**. Longer context
+   wins here — 512 does not waste compute on this data; it uses the extra
+   context. TinyStories are short, so 128 truncates stories and loses
+   information.
 5. **Temperature and top-k sampling** (inference only, no retraining) —
    generation tests per finished config: baseline 4 samples and 1-head
    2 samples in Colab (greedy cleanest, high temperature loosest, as
@@ -636,18 +640,17 @@ honest picture of what a 13.8M-parameter model trained on 44M tokens can do.
   subject to Hugging Face's free-tier queue and guest quota (3 generations
   for guests — sign in for more).
 - **Unmeasured items.** No GPU latency or memory numbers (no CUDA on the eval
-  machine); no trigram baseline perplexity for comparison; the context-512
-  ablation never finished, and the Kaggle ablation files were lost when that
-  session ended (see the experiments section).
+  machine); no trigram baseline perplexity for comparison; the Kaggle
+  ablation files were lost when that session ended (see the experiments
+  section).
 
 ## Future improvements
 
-- Finish the context-512 ablation and re-run the lost generation tests, so
-  every configuration has a sample.
+- Re-run the lost generation tests, so every configuration has a sample.
 - Scale up: more layers, a larger hidden size, and the full 2.1M-story
   TinyStories split, to test where the perplexity curve flattens.
-- Longer context (512+) with a proper comparison of training time, since
-  attention cost grows quadratically.
+- Even longer context (1024+) with a proper comparison of training time,
+  since attention cost grows quadratically.
 - Evaluate top-p sampling against greedy and top-k on fixed prompts.
 - Measure GPU latency and memory on a CUDA machine.
 - Add a trigram baseline so the model's perplexity has a reference point.
