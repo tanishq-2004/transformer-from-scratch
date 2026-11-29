@@ -11,8 +11,10 @@ Usage:
 
 Reports, from the actual checkpoint (nothing invented):
   - cross-entropy loss and perplexity = exp(loss) on the chosen split
-    (validation, or test — the test split is the second half of a seed-42
-    shuffle of the validation stories, disjoint from the validation set.
+    (validation, or test — 'test' is the second half of a seed-42
+    shuffle of the validation stories, disjoint from the validation set;
+    TinyStories has no separate test split, so 'test' means this second
+    validation slice.
     Note: TinyStories' official splits contain exact duplicate stories, so
     ~2.5% of the eval stories also appear in the train subset; pass
     --dedupe to replace them with fresh validation stories, keeping the
