@@ -17,7 +17,7 @@ the Transformer is hand-coded in `src/model.py` — scaled dot-product attention
 multi-head attention, causal masking, positional embeddings, the feed-forward
 network, residual connections and LayerNorm. There is no `nn.Transformer`, no
 Hugging Face model, no Trainer. The model is trained from random initialisation
-on TinyStories and evaluated on held-out stories drawn from its validation split.
+on TinyStories and evaluated on a held-out test subset drawn from its official validation split.
 
 To be precise about what "from scratch" means here:
 
@@ -53,7 +53,7 @@ project and a small experimental model, not a production system (see
 | Final train loss | **1.7893** |
 | Final val loss | **1.8295** |
 | Final val perplexity | **6.23** (training log; independent evaluation: 6.21) |
-| Test perplexity | **6.32** (2,000 stories held out from the validation split, deduped) |
+| Test perplexity | **6.32** (held-out test subset drawn from the validation split, 2,000 stories, deduped) |
 
 ## How it works
 
@@ -337,10 +337,10 @@ from Hugging Face at training time.
 | Validation (full) | 21,990 |
 | Train (this run) | 200,000 (seed-42 shuffle, then capped) |
 | Validation (this run) | 2,000 (deduped: 50 dropped, 50 replaced) |
-| Test (this run) | 2,000 (deduped: 54 dropped, 54 replaced) |
+| Test subset (this run) | 2,000 (deduped: 54 dropped, 54 replaced) |
 | Ablations | 50,000 train stories each |
 
-TinyStories provides only train and validation splits — there is no separate test split. The 'test' set used for the final evaluation is a second 2,000-story slice of the validation split (stories 2,000–3,999 of the seed-42 shuffle), disjoint from the 2,000-story validation eval set (stories 0–1,999). Both are deduplicated against the train subset (see the held-out check below).
+TinyStories provides only train and validation splits — there is no separate test split. The final evaluation uses a held-out test subset drawn from TinyStories' official validation split (stories 2,000–3,999 of the seed-42 shuffle), disjoint from the 2,000-story validation eval set (stories 0–1,999). Both are deduplicated against the train subset (see the held-out check below).
 
 The full run encoded 44,213,166 training tokens. Stories are short (typically
 around 200 tokens), written in simple English with a small vocabulary, which
@@ -455,14 +455,14 @@ python -m src.evaluate --checkpoint checkpoints/ckpt_step_8000.pt \
 
 `src/evaluate.py` reports, from the actual checkpoint:
 
-- Cross-entropy loss and perplexity on the chosen split. The **test** split
-  is the second half of a seed-42 shuffle of the validation stories, disjoint
-  from the validation set (TinyStories has no separate test split — 'test'
-  here means this second validation slice). TinyStories' official splits
-  contain exact
-  duplicate stories, so ~2.5% of the eval stories also appear in the train
-  subset — pass `--dedupe` to replace them with fresh validation stories,
-  keeping the set at 2,000 genuinely held-out stories
+- Cross-entropy loss and perplexity on the chosen split. The **test**
+  evaluation uses a held-out test subset drawn from TinyStories' official
+  validation split — the second half of a seed-42 shuffle of the validation
+  stories, disjoint from the validation set (there is no separate test
+  split). The official partitions themselves contain exact duplicate
+  stories, so ~2.5% of the eval stories also appear in the train subset —
+  pass `--dedupe` to remove them and replace them with fresh validation
+  stories, keeping the set at 2,000 genuinely held-out stories
   (see `verify_test_split.py`).
 - Four generation samples for fixed prompts at temperature 0.8 / top-k 50,
   with `--seed 42` so they are reproducible.
@@ -491,16 +491,24 @@ measured 28 Nov 2026 on CPU, seed 42):
 | GPU memory | Unavailable (no CUDA device on the eval machine) |
 
 The test perplexity (6.32) is close to the validation perplexity (6.21),
-which is the expected result: the 'test' set is a second held-out slice of
-the same validation split, and the model is not overfitting it.
+which is the expected result: the held-out test subset is drawn from the
+same official validation split, and the model is not overfitting it.
 
-**Held-out check.** The dedupe matters for honesty, not for the number:
-the un-deduped runs measured test 6.31 and validation 6.19, so the 54 test
-and 50 validation stories that were exact duplicates of training stories
-moved the perplexity by only 0.01–0.02. `verify_test_split.py` rebuilds both
-sets with the evaluator's own code and checks them — 2,000 stories each,
-disjoint from each other, zero overlap with the 200,000-story train subset,
-all from the validation split, no internal duplicates (9 checks, all pass).
+**Held-out check.** The official TinyStories partitions themselves contain
+exact duplicates: the same story text appears in both the train split and
+the validation split, so a slice of the validation split is not
+automatically held out. 54 of the 2,000 test stories and 50 of the 2,000
+validation stories were exact duplicates of stories in the 200,000-story
+train subset. The deduplication procedure removed them before the final
+evaluation — each duplicate was dropped and replaced with a fresh
+validation story, keeping both sets at 2,000 — so the reported numbers are
+on genuinely held-out stories. The dedupe matters for honesty, not for the
+number: the un-deduped runs measured test 6.31 and validation 6.19, so the
+duplicates moved the perplexity by only 0.01–0.02. `verify_test_split.py`
+rebuilds both sets with the evaluator's own code and checks them — 2,000
+stories each, disjoint from each other, zero overlap with the 200,000-story
+train subset, all from the validation split, no internal duplicates (9
+checks, all pass).
 Re-verified 29 Nov 2026 (`logs/verify_test_split.log`): exact-duplicate
 overlap is zero across all three splits — train↔validation 0, train↔test 0,
 validation↔test 0 — and neither eval set contains an internal duplicate.

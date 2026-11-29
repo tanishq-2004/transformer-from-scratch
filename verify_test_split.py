@@ -1,9 +1,10 @@
 """Verify the 2,000-story validation and test sets are held out.
 
 TinyStories has no separate test split: both sets are disjoint slices of
-its validation split (validation = stories 0-1,999, test = stories
-2,000-3,999 of a seed-42 shuffle). "Test" here means that second
-validation slice, used as the final held-out evaluation.
+its official validation split (validation = stories 0-1,999, test =
+stories 2,000-3,999 of a seed-42 shuffle). "Test" here means a held-out
+test subset drawn from the validation split, used as the final held-out
+evaluation.
 
 Builds both sets with the same code path the evaluator uses
 (src/evaluate.py build_eval_texts, with --dedupe replacement) and checks,

@@ -11,14 +11,15 @@ Usage:
 
 Reports, from the actual checkpoint (nothing invented):
   - cross-entropy loss and perplexity = exp(loss) on the chosen split
-    (validation, or test — 'test' is the second half of a seed-42
-    shuffle of the validation stories, disjoint from the validation set;
-    TinyStories has no separate test split, so 'test' means this second
-    validation slice.
-    Note: TinyStories' official splits contain exact duplicate stories, so
-    ~2.5% of the eval stories also appear in the train subset; pass
-    --dedupe to replace them with fresh validation stories, keeping the
-    set at full size and genuinely held out)
+    (validation, or test — 'test' is a held-out test subset drawn from
+    TinyStories' official validation split: the second half of a seed-42
+    shuffle of the validation stories, disjoint from the validation set.
+    There is no separate test split.
+    Note: the official partitions themselves contain exact duplicate
+    stories, so ~2.5% of the eval stories also appear in the train subset;
+    pass --dedupe to remove them and replace them with fresh validation
+    stories before the final evaluation, keeping the set at full size and
+    genuinely held out)
   - generation samples for a fixed set of prompts at temperature 0.8 / top-k 50
   - model size: parameter count, in-memory size (float32), checkpoint file size
   - memory: CPU peak RSS, GPU peak allocated (or unavailable if no GPU)
