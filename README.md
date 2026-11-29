@@ -12,11 +12,11 @@ to write TinyStories-style children's stories, one token at a time.
 
 ## Project overview
 
-This project implements a small language model the hard way: every component of
-the Transformer is hand-coded in `src/model.py` — scaled dot-product attention,
-multi-head attention, causal masking, positional embeddings, the feed-forward
-network, residual connections and LayerNorm. There is no `nn.Transformer`, no
-Hugging Face model, no Trainer. The model is trained from random initialisation
+This project implements a small language model the hard way: the Transformer is
+hand-coded in `src/model.py` — scaled dot-product attention, multi-head
+attention, causal masking, positional embeddings, the feed-forward network
+and residual connections. The LayerNorm is PyTorch's `nn.LayerNorm`. There is
+no `nn.Transformer`, no Hugging Face model, no Trainer. The model is trained from random initialisation
 on TinyStories and evaluated on a held-out test subset drawn from its official validation split.
 
 To be precise about what "from scratch" means here:
@@ -85,7 +85,7 @@ Hand-coded in this repo:
 - Token embeddings and positional embeddings (learned and sinusoidal)
 - Scaled dot-product attention, including the causal mask
 - Multi-head self-attention with a KV cache for generation
-- Feed-forward networks, residual connections, pre-LayerNorm
+- Feed-forward networks and residual connections, arranged in a pre-LayerNorm block layout
 - The decoder-only Transformer stack and the tied LM head
 - Cross-entropy training on next-token prediction (PyTorch autograd for
   backpropagation)
@@ -95,7 +95,7 @@ Hand-coded in this repo:
 
 Taken from libraries:
 
-- PyTorch tensors, autograd and `AdamW`
+- PyTorch tensors, autograd, `AdamW` and `nn.LayerNorm`
 - The Hugging Face `tokenizers` library for BPE tokenizer training
   (`Tokenizer(BPE)` + byte-level pre-tokenizer + `BpeTrainer`)
 - The `datasets` library for loading TinyStories
@@ -255,9 +255,9 @@ from it and writes back to it, and the FFN does the same.
 ### Layer normalization
 
 Normalization is applied *before* each sub-layer (pre-LayerNorm), not after.
-Each `LayerNorm` normalizes over the 384 hidden dimensions of each token
-independently (mean 0, variance 1, then a learned per-dimension scale; no bias
-term in this codebase). Pre-LayerNorm keeps the activations well-scaled at
+The LayerNorm itself is PyTorch's `nn.LayerNorm`, not hand-coded. Each one
+normalizes over the 384 hidden dimensions of each token independently (mean 0,
+variance 1, then a learned per-dimension scale; no bias term in this codebase). Pre-LayerNorm keeps the activations well-scaled at
 every depth, which is what makes training stable without the learning-rate
 warmup doing all the work. A final LayerNorm is applied after the last block,
 before the LM head.
@@ -473,7 +473,7 @@ python -m src.evaluate --checkpoint checkpoints/ckpt_step_8000.pt \
 
 Results for the final checkpoint (deduped runs
 `logs/eval_test_deduped.json` and `logs/eval_validation_deduped.json`,
-measured 28 Nov 2026 on CPU, seed 42):
+measured on CPU, seed 42):
 
 | Metric | Value |
 |---|---|
@@ -482,7 +482,7 @@ measured 28 Nov 2026 on CPU, seed 42):
 | Validation loss | 1.8260 |
 | Validation perplexity | 6.21 (2,000 held-out stories, 50 batches) |
 | Inference latency | 0.991 s median for 50 tokens |
-| Live demo latency (ZeroGPU) | 3.09 s median for 50 tokens (4 timed runs, 28 Nov 2026) |
+| Live demo latency (ZeroGPU) | 3.09 s median for 50 tokens (4 timed runs) |
 | Generation speed | 50.5 tokens/sec (CPU) |
 | Parameters | 13,792,128 |
 | Model size (float32) | 52.6 MB |
@@ -509,7 +509,7 @@ rebuilds both sets with the evaluator's own code and checks them — 2,000
 stories each, disjoint from each other, zero overlap with the 200,000-story
 train subset, all from the validation split, no internal duplicates (9
 checks, all pass).
-Re-verified 29 Nov 2026 (`logs/verify_test_split.log`): exact-duplicate
+Re-verified (`logs/verify_test_split.log`): exact-duplicate
 overlap is zero across all three splits — train↔validation 0, train↔test 0,
 validation↔test 0 — and neither eval set contains an internal duplicate.
 The train-story hashes come from `build_train_hashes.py` (local-only,
@@ -543,8 +543,7 @@ Short context hurts: 128 tokens truncates stories and costs a full point of
 perplexity (10.64). Sinusoidal positions are by far the worst (22.75) — the
 learned table fits TinyStories much better than the fixed formula.
 
-**Context 512 finished 02:23 IST 29 Nov 2026** (Colab T4, re-run after the
-first Kaggle attempt was lost when that session ended). Step 2,999/3,000:
+**Context 512 finished** (Colab T4, re-run after the first Kaggle attempt was lost when that session ended). Step 2,999/3,000:
 train loss 1.9351, val loss 2.0200, val perplexity **7.54**, elapsed 5,009 s
 (~83.5 min). Generation test: 2 samples, both coherent TinyStories-style.
 It is the best of the seven configurations.

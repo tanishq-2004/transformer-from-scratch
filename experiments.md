@@ -65,14 +65,13 @@ from the actual runs.
 | Context 128 | 13,742,976 | 2.3064 | 2.3643 | 10.64 | 1,100 s |
 | Context 512 | 13,890,432 | 1.9351 | 2.0200 | **7.54** | 5,009 s |
 
-## Status — 29 Nov 2026 (final)
+## Status (final)
 
 All 7 training configs finished. Baseline, 1-head and context-512 finished
-on Colab (28 Nov re-runs; the 27 Nov baseline attempt was killed at step 20
-by an accidental interrupt and re-run; context-512's first attempt on Kaggle
-was lost when that session ended, and it was re-run on Colab, finishing
-02:23 IST 29 Nov). Sinusoidal, 2-layer, 4-layer and context-128 finished on
-Kaggle.
+on Colab. The baseline attempt was killed at step 20 by an accidental
+interrupt and re-run; context-512's first attempt on Kaggle was lost when
+that session ended, and it was re-run on Colab. Sinusoidal, 2-layer,
+4-layer and context-128 finished on Kaggle.
 
 **Provenance warning.** The Kaggle session ended before the four Kaggle
 configs' files were downloaded, so their log CSVs, checkpoints and generation
@@ -84,13 +83,13 @@ where data is missing, it is marked missing. Baseline, 1-head and
 context-512 logs, checkpoints and generation samples are safe on Google
 Drive.
 
-- **Baseline — FINISHED 02:20 IST 28 Nov (Colab re-run).** Step 2999/3000,
+- **Baseline — FINISHED (Colab re-run).** Step 2999/3000,
   train loss 2.0967, val loss 2.1619, val perplexity 8.69, elapsed 2,380.8 s.
   Generation test: 4 samples, all coherent TinyStories-style, greedy
   cleanest.
-- **1 head — FINISHED ~03:01 IST 28 Nov (Colab re-run).** Step 2999/3000,
+- **1 head — FINISHED (Colab re-run).** Step 2999/3000,
   train loss 2.1257, val loss 2.1868, val perplexity 8.91, elapsed 2,162.2 s.
-  Identical losses to the 27 Nov run. Generation test: 2 samples, coherent
+  Identical losses to the earlier run. Generation test: 2 samples, coherent
   with minor small-model repetition.
 - **Sinusoidal pos — FINISHED (Kaggle).** Step 2999/3000, train loss 3.0971,
   val loss 3.1244, val perplexity 22.75, elapsed 2,360.0 s. By far the worst
@@ -103,7 +102,7 @@ Drive.
   val loss 2.3643, val perplexity 10.64, elapsed 1,099.5 s. One generation
   sample survives in the notebook ("Once upon a time there was a girl, who
   loved to play with her toys…").
-- **Context 512 — FINISHED 02:23 IST 29 Nov (Colab re-run).** Step 2999/3000,
+- **Context 512 — FINISHED (Colab re-run).** Step 2999/3000,
   train loss 1.9351, val loss 2.0200, val perplexity 7.54, elapsed 5,009.0 s.
   Best of the seven configurations. Generation test: 2 samples, both
   coherent TinyStories-style. (First attempt on Kaggle reached step
