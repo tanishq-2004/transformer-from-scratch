@@ -34,6 +34,20 @@ class TransformerConfig:
     pos_type: str = "learned"      # ablation: "learned" vs "sinusoidal"
     bias: bool = False             # no bias in Linear / LayerNorm, as in nanoGPT
 
+    def __post_init__(self):
+        if self.vocab_size <= 0:
+            raise ValueError("vocab_size must be positive")
+        if self.block_size <= 0:
+            raise ValueError("block_size must be positive")
+        if self.n_layer <= 0 or self.n_head <= 0 or self.n_embd <= 0:
+            raise ValueError("n_layer, n_head, and n_embd must be positive")
+        if self.n_embd % self.n_head != 0:
+            raise ValueError("n_embd must be divisible by n_head")
+        if not 0.0 <= self.dropout < 1.0:
+            raise ValueError("dropout must be in [0, 1)")
+        if self.pos_type not in ("learned", "sinusoidal"):
+            raise ValueError("pos_type must be 'learned' or 'sinusoidal'")
+
 
 def sinusoidal_positional_embedding(block_size: int, n_embd: int) -> torch.Tensor:
     """Fixed sinusoidal positional encodings, as in 'Attention Is All You Need'.
@@ -78,7 +92,11 @@ class CausalSelfAttention(nn.Module):
 
         Returns (y, present_kv). present_kv is None unless use_cache is True.
         """
+        if x.ndim != 3:
+            raise ValueError("attention input must have shape (batch, time, channels)")
         B, T, C = x.size()
+        if T == 0:
+            raise ValueError("attention input sequence must not be empty")
 
         q, k, v = self.c_attn(x).split(self.n_embd, dim=2)
         # (B, T, C) -> (B, n_head, T, head_dim)
@@ -188,10 +206,21 @@ class TransformerLM(nn.Module):
         Returns (logits, loss, present_key_values).
         Loss is cross-entropy on next-token prediction when targets are given.
         """
+        if idx.ndim != 2:
+            raise ValueError("idx must have shape (batch, sequence_length)")
+        if idx.dtype != torch.long:
+            raise TypeError("idx must contain torch.long token IDs")
         B, T = idx.size()
-        assert T <= self.config.block_size, (
-            f"sequence length {T} exceeds block_size {self.config.block_size}"
-        )
+        if T == 0:
+            raise ValueError("idx must contain at least one token")
+        if T > self.config.block_size:
+            raise ValueError(
+                f"sequence length {T} exceeds block_size {self.config.block_size}"
+            )
+        if idx.min().item() < 0 or idx.max().item() >= self.config.vocab_size:
+            raise ValueError("idx contains token IDs outside the configured vocabulary")
+        if targets is not None and targets.shape != idx.shape:
+            raise ValueError("targets must have the same shape as idx")
         # With a KV cache, the new tokens continue after the cached ones,
         # so their positions must be offset by the cached length — otherwise
         # every generated token would get position 0 and the cache would
@@ -237,6 +266,23 @@ class TransformerLM(nn.Module):
         cumulative probability reaches top_p.
         Returns (B, T + max_new_tokens) token ids.
         """
+        if idx.ndim != 2 or idx.size(0) == 0 or idx.size(1) == 0:
+            raise ValueError("idx must be a non-empty (batch, sequence_length) tensor")
+        if idx.dtype != torch.long:
+            raise TypeError("idx must contain torch.long token IDs")
+        if max_new_tokens < 0:
+            raise ValueError("max_new_tokens must be non-negative")
+        if not math.isfinite(float(temperature)) or temperature < 0:
+            raise ValueError("temperature must be a finite non-negative number")
+        if top_k is not None and top_k <= 0:
+            raise ValueError("top_k must be positive when provided")
+        if top_p is not None and (
+            not math.isfinite(float(top_p)) or not 0.0 < top_p <= 1.0
+        ):
+            raise ValueError("top_p must be in (0, 1] when provided")
+        if idx.min().item() < 0 or idx.max().item() >= self.config.vocab_size:
+            raise ValueError("idx contains token IDs outside the configured vocabulary")
+
         self.eval()
         past_key_values = None
         for _ in range(max_new_tokens):
